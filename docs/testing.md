@@ -5,6 +5,26 @@ types, tests and build. The default suite uses synthetic text and hash embedding
 It checks auth on both transports, MCP discovery/calls, search modes, incremental
 sync/deletion, input limits, queue deduplication and restart recovery.
 
+## Optional model smoke tests
+
+```sh
+uv sync --frozen --extra dev --extra inference --extra parsing
+uv run --frozen --extra dev --extra inference --extra parsing pytest -m models
+```
+
+The Docling test extracts a known sentence from a synthetic one-page PDF.
+The FastEmbed test embeds a sample document and query and checks both vectors
+against the configured dimension. Neither test uses a hosted inference API.
+`make test` excludes this marker.
+
+A cold run downloads Docling's PDF pipeline model assets and the configured
+FastEmbed model, so allow network access and local cache space. Docling reuses
+its Hugging Face cache between runs. FastEmbed stores weights under
+`AB_DATA_DIR/models` in the application. Its test uses a fresh pytest data
+directory for isolation. The caches and model binaries stay out of the repo.
+Check the model licenses before using the assets in your own deployment.
+The default embedding model is listed in [its model card](https://huggingface.co/BAAI/bge-small-en-v1.5).
+
 ## MinIO integration
 
 ```sh
@@ -28,9 +48,8 @@ Expanded integration acceptance plan before stable release:
 - Changed content, overwrite during read (`IfMatch` failure), missing and deleted objects.
 - Denied list/read, expired credentials, retries, unavailable endpoint and oversized files.
 - Kill during pending index replacement; restart and converge without duplicate chunks.
-- Real FastEmbed and Docling PDF/DOCX/HTML parsing; model cache cold/warm and offline.
+- Additional Docling DOCX/HTML coverage and warm-cache offline acceptance.
 - Restore a stopped-volume backup and compare known queries and document counts.
 - Auth rejection, malformed MCP messages and browser console flows across supported OSes.
 
-CI cannot prove these unimplemented acceptance cases. Marked model-enabled tests and
-a reproducible evaluation corpus are useful first follow-ups.
+CI cannot prove these unimplemented acceptance cases. A reproducible evaluation corpus is a useful follow-up.
